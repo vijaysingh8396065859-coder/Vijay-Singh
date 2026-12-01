@@ -27,7 +27,7 @@ object PaymentReminders {
     const val CHANNEL_ID = "payment_reminders"
     const val REMINDER_HOUR = 18
     const val REMINDER_MINUTE = 0
-    private const val REQUEST_BASE = 5000
+    internal const val REQUEST_BASE = 5000
 
     fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
