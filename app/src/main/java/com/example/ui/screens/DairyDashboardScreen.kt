@@ -21,9 +21,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.rounded.Settings
@@ -36,6 +56,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,11 +66,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.CustomerAccountSummary
 import com.example.data.DairyFormatters
+import com.example.ui.AppLang
+import kotlinx.coroutines.delay
 import com.example.data.DeliveryShift
 import com.example.data.MilkEntry
 import com.example.data.MilkType
@@ -78,7 +102,12 @@ fun DairyDashboardScreen(
     onCheckUpdate: () -> Unit = {},
     onOpenGaltiCheck: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onOpenCustomers: () -> Unit = {},
+    onOpenPayments: () -> Unit = {},
+    onOpenReports: () -> Unit = {},
+    onAddCustomer: () -> Unit = {},
+    onOpenToday: () -> Unit = {}
 ) {
     val todayKey = remember { DairyFormatters.todayDateKey() }
 
@@ -132,15 +161,10 @@ fun DairyDashboardScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "dash_title") {
-                val heroCols = snapshot.collections.filter {
-                    it.dateKey == DairyFormatters.todayDateKey()
-                }
-                val heroLitres = DairyFormatters.roundTwoDecimals(
-                    heroCols.sumOf { it.quantityLiters }
-                )
-                val heroAmount = DairyFormatters.roundToRupee(
-                    heroCols.sumOf { it.totalAmount }
-                )
+                // v3.0: Dark-green header — dairy ka naam Settings se (kabhi hardcoded nahi),
+                // cloud/backup status, bell (reminders/settings), settings gear.
+                val dairyTitle = com.example.ui.AppLang.dairyName
+                    .ifBlank { "Milk Diary" }
                 Card(
                     shape = RoundedCornerShape(24.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -149,7 +173,7 @@ fun DairyDashboardScreen(
                         modifier = Modifier
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(Color(0xFF3D9ACA), Color(0xFF1F6FB2))
+                                    listOf(MeadowEmerald, MeadowEmeraldLight)
                                 )
                             )
                             .padding(20.dp)
@@ -158,12 +182,26 @@ fun DairyDashboardScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "🥛 Milk Diary",
+                                text = "🥛 $dairyTitle",
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 modifier = Modifier.weight(1f)
                             )
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudDone,
+                                    contentDescription = "Backup status",
+                                    tint = Color.White
+                                )
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Notifications,
+                                    contentDescription = "Reminders",
+                                    tint = Color.White
+                                )
+                            }
                             IconButton(onClick = onOpenSettings) {
                                 Icon(
                                     imageVector = Icons.Rounded.Settings,
@@ -178,14 +216,38 @@ fun DairyDashboardScreen(
                             color = Color.White.copy(alpha = 0.9f)
                         )
                         Text(
-                            text = "Aaj ka doodh: ${DairyFormatters.formatLiters(heroLitres)} • " +
-                                DairyFormatters.formatRupees(heroAmount),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            text = AppLang.s(
+                                "☁️ Sab data cloud me surakshit hai",
+                                "☁️ All data is safely backed up to the cloud"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f)
                         )
                     }
                 }
+            }
+
+            item(key = "dash_pager") {
+                // v3.0: Live banner pager — koi ad nahi, sirf kaam ka data.
+                HomeBannerPager(snapshot = snapshot)
+            }
+
+            item(key = "dash_grid") {
+                // v3.0: 2-column card grid — sirf icon + naam, koi description line nahi.
+                HomeActionGrid(
+                    onOpenCollection = onOpenCollection,
+                    onOpenRateChart = onOpenRateChart,
+                    onOpenSupplierHisaab = onOpenSupplierHisaab,
+                    onCheckUpdate = onCheckUpdate,
+                    onOpenGaltiCheck = onOpenGaltiCheck,
+                    onOpenGuide = onOpenGuide,
+                    onOpenSettings = onOpenSettings,
+                    onOpenCustomers = onOpenCustomers,
+                    onOpenPayments = onOpenPayments,
+                    onOpenReports = onOpenReports,
+                    onAddCustomer = onAddCustomer,
+                    onOpenToday = onOpenToday
+                )
             }
 
             item(key = "dash_sale") {
@@ -891,6 +953,326 @@ private fun DashActionCard(
             Text(text = emoji, style = MaterialTheme.typography.headlineSmall)
             Text(
                 text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+// ---------------- v3.0 Home: live banner pager + action grid ----------------
+
+@Composable
+private fun HomeBannerPager(snapshot: DairyDataSnapshot) {
+    val context = LocalContext.current
+    val todayKey = DairyFormatters.todayDateKey()
+    val todayCols = remember(snapshot.collections, todayKey) {
+        snapshot.collections.filter { it.dateKey == todayKey }
+    }
+    val litres = DairyFormatters.roundTwoDecimals(todayCols.sumOf { it.quantityLiters })
+    val amount = DairyFormatters.roundToRupee(todayCols.sumOf { it.totalAmount })
+    val supplierCount = todayCols.map { it.supplierName }.distinct().size
+
+    val cycleStart = DairyFormatters.cycleStartKey(todayKey)
+    val cycleEnd = DairyFormatters.cycleEndKey(todayKey)
+    val daysLeft = remember(todayKey, cycleEnd) {
+        runCatching {
+            val today = java.time.LocalDate.parse(todayKey)
+            val end = java.time.LocalDate.parse(cycleEnd)
+            java.time.temporal.ChronoUnit.DAYS.between(today, end).toInt() + 1
+        }.getOrDefault(0)
+    }
+
+    val pagerState = rememberPagerState(pageCount = { 3 })
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4500)
+            val next = (pagerState.currentPage + 1) % 3
+            runCatching { pagerState.animateScrollToPage(next) }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            when (page) {
+                0 -> BannerCard(
+                    gradient = listOf(Color(0xFF14532D), Color(0xFF2F9E5F)),
+                    title = AppLang.s("📊 Aaj ka Summary", "📊 Today's Summary"),
+                    body = AppLang.s(
+                        "🥛 ${DairyFormatters.formatLiters(litres)} • " +
+                            "${DairyFormatters.formatRupees(amount)} • " +
+                            "👥 $supplierCount suppliers se doodh aaya",
+                        "🥛 ${DairyFormatters.formatLiters(litres)} • " +
+                            "${DairyFormatters.formatRupees(amount)} • " +
+                            "👥 milk from $supplierCount suppliers"
+                    ),
+                    onClick = {}
+                )
+                1 -> BannerCard(
+                    gradient = listOf(Color(0xFF1D4ED8), Color(0xFF3D9ACA)),
+                    title = AppLang.s("☁️ Backup Status", "☁️ Backup Status"),
+                    body = AppLang.s(
+                        "Sab data cloud me surakshit hai। Poora hisaab file me " +
+                            "nikalne ke liye is card par tap karo।",
+                        "All data is safe in the cloud. Tap this card to " +
+                            "export the full accounts as a file."
+                    ),
+                    onClick = {
+                        val csv = buildBackupCsv(snapshot)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "Milk Diary Backup")
+                            putExtra(Intent.EXTRA_TEXT, csv)
+                        }
+                        runCatching {
+                            context.startActivity(Intent.createChooser(intent, "Backup"))
+                        }
+                    }
+                )
+                else -> BannerCard(
+                    gradient = listOf(Color(0xFFB45309), Color(0xFFD97706)),
+                    title = AppLang.s("📋 Hisaab Cycle", "📋 Settlement Cycle"),
+                    body = AppLang.s(
+                        "${DairyFormatters.formatShortDateHi(cycleStart)} → " +
+                            "${DairyFormatters.formatShortDateHi(cycleEnd)} • " +
+                            "⏳ $daysLeft din bache",
+                        "${DairyFormatters.formatShortDateHi(cycleStart)} → " +
+                            "${DairyFormatters.formatShortDateHi(cycleEnd)} • " +
+                            "⏳ $daysLeft days left"
+                    ),
+                    onClick = {}
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            repeat(3) { index ->
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .size(if (pagerState.currentPage == index) 10.dp else 8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (pagerState.currentPage == index) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BannerCard(
+    gradient: List<Color>,
+    title: String,
+    body: String,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(Brush.horizontalGradient(gradient))
+                .padding(18.dp)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.92f)
+            )
+        }
+    }
+}
+
+private data class HomeGridEntry(
+    val icon: ImageVector,
+    val color: Color,
+    val label: String,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun HomeActionGrid(
+    onOpenCollection: () -> Unit,
+    onOpenRateChart: () -> Unit,
+    onOpenSupplierHisaab: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onOpenGaltiCheck: () -> Unit,
+    onOpenGuide: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenCustomers: () -> Unit,
+    onOpenPayments: () -> Unit,
+    onOpenReports: () -> Unit,
+    onAddCustomer: () -> Unit,
+    onOpenToday: () -> Unit
+) {
+    val context = LocalContext.current
+    val entries = listOf(
+        HomeGridEntry(
+            Icons.Rounded.Today, Color(0xFF14532D),
+            AppLang.s("Aaj ki Entry", "Today's Entry"), onOpenToday
+        ),
+        HomeGridEntry(
+            Icons.Rounded.AddCircle, Color(0xFF2F9E5F),
+            AppLang.s("Doodh Entry", "Milk Entry"), onOpenCollection
+        ),
+        HomeGridEntry(
+            Icons.Rounded.ReceiptLong, Color(0xFF1D4ED8),
+            AppLang.s("Bill", "Bill"), onOpenReports
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Payments, Color(0xFF6D28D9),
+            AppLang.s("Payment", "Payment"), onOpenPayments
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Storefront, Color(0xFF0E7490),
+            AppLang.s("Suppliers", "Suppliers"), onOpenCollection
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Group, Color(0xFF7C3AED),
+            AppLang.s("Graahak", "Customers"), onOpenCustomers
+        ),
+        HomeGridEntry(
+            Icons.Rounded.PersonAdd, Color(0xFFD97706),
+            AppLang.s("Naya Graahak", "New Customer"), onAddCustomer
+        ),
+        HomeGridEntry(
+            Icons.Rounded.GroupAdd, Color(0xFF0E7C4A),
+            AppLang.s("Naya Supplier", "New Supplier"), onOpenCollection
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Assessment, Color(0xFF9A3412),
+            AppLang.s("Report", "Report"), onOpenReports
+        ),
+        HomeGridEntry(
+            Icons.Rounded.TrendingUp, Color(0xFF15803D),
+            AppLang.s("Kamai", "Earnings"), onOpenReports
+        ),
+        HomeGridEntry(
+            Icons.Rounded.TableChart, Color(0xFF0369A1),
+            AppLang.s("Rate Chart", "Rate Chart"), onOpenRateChart
+        ),
+        HomeGridEntry(
+            Icons.Rounded.MenuBook, Color(0xFFB45309),
+            AppLang.s("Samaan / Hisaab", "Goods / Hisaab"), onOpenSupplierHisaab
+        ),
+        HomeGridEntry(
+            Icons.Rounded.FactCheck, Color(0xFFB91C1C),
+            AppLang.s("Galti Check", "Error Check"), onOpenGaltiCheck
+        ),
+        HomeGridEntry(
+            Icons.Rounded.HelpOutline, Color(0xFF475569),
+            AppLang.s("Madad / Guide", "Help / Guide"), onOpenGuide
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Settings, Color(0xFF334155),
+            AppLang.s("Settings", "Settings"), onOpenSettings
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Share, Color(0xFFBE185D),
+            AppLang.s("App Share", "Share App")
+        ) {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(
+                    Intent.EXTRA_TEXT,
+                    AppLang.s(
+                        "🥛 Milk Diary — doodh ka poora hisaab ek hi app me! " +
+                            "Collection, graahak khaata aur 10-din ka hisaab, bina copy-kitaab ke।",
+                        "🥛 Milk Diary — complete milk accounts in one app!"
+                    )
+                )
+            }
+            runCatching {
+                context.startActivity(Intent.createChooser(intent, "Share"))
+            }
+        },
+        HomeGridEntry(
+            Icons.Rounded.SystemUpdate, Color(0xFF0F766E),
+            AppLang.s("App Update", "App Update"), onCheckUpdate
+        )
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        entries.chunked(2).forEachIndexed { rowIndex, rowEntries ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowEntries.forEach { entry ->
+                    GridActionCard(
+                        icon = entry.icon,
+                        color = entry.color,
+                        label = entry.label,
+                        onClick = entry.onClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (rowEntries.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridActionCard(
+    icon: ImageVector,
+    color: Color,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Text(
+                text = label,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )

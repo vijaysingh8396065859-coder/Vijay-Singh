@@ -121,6 +121,22 @@ fun CollectionScreen(
     var newSupplierName by remember { mutableStateOf("") }
     var newSupplierPhone by remember { mutableStateOf("") }
     var newSupplierVillage by remember { mutableStateOf("") }
+    // v3.0: supplier save ke baad bada confirmation popup.
+    var supplierSavedName by remember { mutableStateOf<String?>(null) }
+    // v3.0: Contacts picker (optional; mana kare to manual entry chalti hai).
+    val pickSupplierContact = com.example.ui.components.rememberContactPicker { n, p ->
+        if (p.isNotBlank()) newSupplierPhone = p
+        if (newSupplierName.isBlank() && n.isNotBlank()) newSupplierName = n
+    }
+
+    // v3.0: Supplier save confirmation popup.
+    supplierSavedName?.let { savedName ->
+        com.example.ui.components.SaveSuccessDialog(
+            title = "✅ Supplier जुड़ गया",
+            name = savedName,
+            onDismiss = { supplierSavedName = null }
+        )
+    }
     var lineActive by remember { mutableStateOf(false) }
     var lineIndex by remember { mutableStateOf(0) }
     var lineFinished by remember { mutableStateOf(false) }
@@ -533,11 +549,13 @@ fun CollectionScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 if (newSupplierName.isNotBlank()) {
+                                                    val addedName = newSupplierName.trim()
                                                     onAddSupplier(
-                                                        newSupplierName.trim(),
+                                                        addedName,
                                                         newSupplierPhone.trim(),
                                                         newSupplierVillage.trim()
                                                     )
+                                                    supplierSavedName = addedName
                                                     newSupplierName = ""
                                                     newSupplierPhone = ""
                                                     newSupplierVillage = ""
@@ -555,6 +573,11 @@ fun CollectionScreen(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    androidx.compose.material3.TextButton(
+                                        onClick = pickSupplierContact
+                                    ) {
+                                        Text("📇 Contacts से नंबर चुनें")
+                                    }
                                     OutlinedTextField(
                                         value = newSupplierVillage,
                                         onValueChange = { newSupplierVillage = it },

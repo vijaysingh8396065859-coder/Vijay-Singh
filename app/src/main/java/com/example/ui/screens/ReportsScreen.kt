@@ -135,6 +135,64 @@ fun ReportsScreen(
                 }
             }
 
+            item(key = "report_cards_v3") {
+                // v3.0: Date-range header + 4 bade report card (existing data hi).
+                val monthCols = remember(snapshot.collections, selectedMonthKey) {
+                    snapshot.collections.filter { it.dateKey.startsWith(selectedMonthKey) }
+                }
+                val kharidLiters = DairyFormatters.roundTwoDecimals(
+                    monthCols.sumOf { it.quantityLiters }
+                )
+                val kharidAmount = DairyFormatters.roundToRupee(
+                    monthCols.sumOf { it.totalAmount }
+                )
+                val dinCount = remember(monthEntries, monthCols) {
+                    (monthEntries.map { it.dateKey } + monthCols.map { it.dateKey })
+                        .distinct().size
+                }
+                val kulBaaki = DairyFormatters.roundToRupee(totalMonthBill - totalMonthPaid)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "📅 ${DairyFormatters.formatMonthDisplayHi(selectedMonthKey)} — " +
+                            "poori range ki report neeche hai",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ReportBigCard(
+                            emoji = "🗓️",
+                            title = "Dinvar Report",
+                            value = "$dinCount din ka data",
+                            modifier = Modifier.weight(1f)
+                        )
+                        ReportBigCard(
+                            emoji = "🥛",
+                            title = "Doodh Kharid",
+                            value = "${DairyFormatters.formatLiters(kharidLiters)} • " +
+                                DairyFormatters.formatRupees(kharidAmount),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ReportBigCard(
+                            emoji = "🧾",
+                            title = "Doodh Bikri",
+                            value = "${DairyFormatters.formatKg(totalMonthLiters)} • " +
+                                DairyFormatters.formatRupees(
+                                    DairyFormatters.roundToRupee(totalMonthBill)
+                                ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        ReportBigCard(
+                            emoji = "📒",
+                            title = "Kul Hisaab",
+                            value = "डेरी बाकी " + DairyFormatters.formatRupees(kulBaaki),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
             item(key = "monthly_hero") {
                 Box(
                     modifier = Modifier
@@ -500,6 +558,40 @@ private fun AccountSyncCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_sign_out))
             }
+        }
+    }
+}
+
+@Composable
+private fun ReportBigCard(
+    emoji: String,
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(text = emoji, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

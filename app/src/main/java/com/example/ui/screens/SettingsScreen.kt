@@ -304,6 +304,43 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "set_pro") {
+            // v3.0: Pro / Membership jaankari — sirf info card, koi billing code nahi.
+            SettingsCard {
+                Text(
+                    text = "⭐ Milk Diary Pro",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = AppLang.s(
+                        "Pehla 1 mahina bilkul FREE trial",
+                        "First 1 month completely FREE trial"
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = AppLang.s(
+                        "Uske baad: ₹149 / mahina  •  ₹1,499 / saal",
+                        "After that: ₹149 / month  •  ₹1,499 / year"
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = AppLang.s(
+                        "Pro Play Store launch par active hoga — tab tak poora app " +
+                            "sabke liye bilkul free hai।",
+                        "Pro will activate at Play Store launch — until then the " +
+                            "full app is free for everyone."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         item(key = "set_about") {
             SettingsCard {
                 Text(
