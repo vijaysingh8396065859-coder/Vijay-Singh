@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -99,6 +100,8 @@ import com.example.data.MonthlyCustomerStatement
 import com.example.data.PaymentRecord
 import com.example.ui.auth.AuthScreen
 import com.example.ui.components.ConfirmDeleteDialog
+import com.example.ui.components.OnboardingDialog
+import com.example.ui.components.SaveSuccessDialog
 import com.example.ui.components.SplashOverlay
 import com.example.ui.components.CustomerFormDialog
 import com.example.ui.components.MilkEntryFormDialog
@@ -342,6 +345,8 @@ private fun MilkDiaryMainShell(
     // Modal state holders
     var showCustomerForm by remember { mutableStateOf(false) }
     var editingCustomer by remember { mutableStateOf<Customer?>(null) }
+    // v3.0: naya graahak save hone par bada confirmation popup.
+    var savedCustomerName by remember { mutableStateOf<String?>(null) }
 
     var showMilkEntryForm by remember { mutableStateOf(false) }
     var editingMilkEntry by remember { mutableStateOf<MilkEntry?>(null) }
@@ -451,11 +456,43 @@ private fun MilkDiaryMainShell(
                 },
                 bottomBar = {
                     if (!useNavigationRail && isPrimaryScreen) {
+                        // v3.0 bottom bar: Home, Bill, beech me bada Doodh Entry
+                        // button, Graahak, Payment.
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface,
                             windowInsets = WindowInsets.navigationBars
                         ) {
-                            primaryDestinations.forEach { dest ->
+                            val leftDests = listOf(
+                                NavDestinationItem(
+                                    ROUTE_DASHBOARD, R.string.nav_dashboard,
+                                    Icons.Rounded.Storefront, Icons.Outlined.Storefront
+                                ),
+                                NavDestinationItem(
+                                    ROUTE_REPORTS, R.string.nav_reports,
+                                    Icons.Rounded.Assessment, Icons.Outlined.Assessment
+                                )
+                            )
+                            val rightDests = listOf(
+                                NavDestinationItem(
+                                    ROUTE_CUSTOMERS, R.string.nav_customers,
+                                    Icons.Rounded.Group, Icons.Outlined.Group
+                                ),
+                                NavDestinationItem(
+                                    ROUTE_PAYMENTS, R.string.nav_payments,
+                                    Icons.Rounded.AccountBalanceWallet,
+                                    Icons.Outlined.AccountBalanceWallet
+                                )
+                            )
+                            val bottomLabel: (String) -> String = { route ->
+                                when (route) {
+                                    ROUTE_DASHBOARD -> AppLang.s("Home", "Home")
+                                    ROUTE_REPORTS -> AppLang.s("Bill", "Bill")
+                                    ROUTE_CUSTOMERS -> AppLang.s("Graahak", "Customers")
+                                    ROUTE_PAYMENTS -> AppLang.s("Payment", "Payment")
+                                    else -> navLabelFor(route)
+                                }
+                            }
+                            leftDests.forEach { dest ->
                                 val selected = currentRoute == dest.route
                                 NavigationBarItem(
                                     selected = selected,
@@ -463,10 +500,48 @@ private fun MilkDiaryMainShell(
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = navLabelFor(dest.route)
+                                            contentDescription = bottomLabel(dest.route)
                                         )
                                     },
-                                    label = { Text(navLabelFor(dest.route)) },
+                                    label = { Text(bottomLabel(dest.route)) },
+                                    modifier = Modifier.testTag("nav_bar_${dest.route}")
+                                )
+                            }
+                            // Beech wala bada utha hua Doodh Entry button.
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.material3.FloatingActionButton(
+                                    onClick = { navController.navigate(ROUTE_COLLECTION) },
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    modifier = Modifier
+                                        .offset(y = (-10).dp)
+                                        .testTag("nav_bar_center_collection")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = AppLang.s(
+                                            "Doodh Entry",
+                                            "Milk Entry"
+                                        )
+                                    )
+                                }
+                            }
+                            rightDests.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToPrimary(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = bottomLabel(dest.route)
+                                        )
+                                    },
+                                    label = { Text(bottomLabel(dest.route)) },
                                     modifier = Modifier.testTag("nav_bar_${dest.route}")
                                 )
                             }
@@ -663,6 +738,22 @@ private fun MilkDiaryMainShell(
                                     },
                                     onOpenSettings = {
                                         navController.navigate(ROUTE_SETTINGS)
+                                    },
+                                    onOpenCustomers = {
+                                        navigateToPrimary(ROUTE_CUSTOMERS)
+                                    },
+                                    onOpenPayments = {
+                                        navigateToPrimary(ROUTE_PAYMENTS)
+                                    },
+                                    onOpenReports = {
+                                        navigateToPrimary(ROUTE_REPORTS)
+                                    },
+                                    onOpenToday = {
+                                        navigateToPrimary(ROUTE_TODAY)
+                                    },
+                                    onAddCustomer = {
+                                        editingCustomer = null
+                                        showCustomerForm = true
                                     },
                                     onCheckUpdate = {
                                         scope.launch {
@@ -943,6 +1034,7 @@ private fun MilkDiaryMainShell(
                 editingCustomer = null
             },
             onSave = { name, phone, address, milkType, defaultShift, qty, rate, opening, active ->
+                val wasNewCustomer = editingCustomer == null
                 viewModel.saveCustomer(
                     existingId = editingCustomer?.id,
                     name = name,
@@ -957,9 +1049,40 @@ private fun MilkDiaryMainShell(
                     onComplete = {
                         showCustomerForm = false
                         editingCustomer = null
+                        if (wasNewCustomer) {
+                            savedCustomerName = name
+                        }
                     }
                 )
             }
+        )
+    }
+
+    // v3.0: Naya graahak save confirmation.
+    savedCustomerName?.let { savedName ->
+        SaveSuccessDialog(
+            title = "✅ " + AppLang.s("Graahak jud gaya", "Customer added"),
+            name = savedName,
+            onDismiss = { savedCustomerName = null }
+        )
+    }
+
+    // v3.0: Pehli baar ke user ke liye onboarding — sirf tab jab dairy naam
+    // set na ho AUR koi supplier/customer na ho. Purane users ko kabhi nahi.
+    if (uiState is UiState.Success &&
+        !AppLang.onboardingDone &&
+        AppLang.dairyName.isBlank() &&
+        currentSnapshot.customers.isEmpty() &&
+        currentSnapshot.suppliers.isEmpty()
+    ) {
+        OnboardingDialog(
+            onFinish = { dn, owner, dtype ->
+                if (dn.isNotBlank()) AppLang.setDairyName(context, dn)
+                AppLang.setOwnerName(context, owner)
+                AppLang.setDairyType(context, dtype)
+                AppLang.setOnboardingDone(context)
+            },
+            onSkip = { AppLang.setOnboardingDone(context) }
         )
     }
 
