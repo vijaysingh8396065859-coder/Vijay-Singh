@@ -34,6 +34,9 @@
             android:name=".notifications.ReminderReceiver"
             android:exported="false" />
         <receiver
+            android:name=".notifications.PaymentReminderReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".notifications.BootReceiver"
             android:exported="true">
             <intent-filter>
