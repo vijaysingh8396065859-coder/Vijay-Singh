@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PersonAdd
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.rounded.Settings
@@ -107,7 +109,9 @@ fun DairyDashboardScreen(
     onOpenPayments: () -> Unit = {},
     onOpenReports: () -> Unit = {},
     onAddCustomer: () -> Unit = {},
-    onOpenToday: () -> Unit = {}
+    onOpenToday: () -> Unit = {},
+    onOpenMembership: () -> Unit = {},
+    onOpenAssistant: () -> Unit = {}
 ) {
     val todayKey = remember { DairyFormatters.todayDateKey() }
 
@@ -246,7 +250,9 @@ fun DairyDashboardScreen(
                     onOpenPayments = onOpenPayments,
                     onOpenReports = onOpenReports,
                     onAddCustomer = onAddCustomer,
-                    onOpenToday = onOpenToday
+                    onOpenToday = onOpenToday,
+                    onOpenMembership = onOpenMembership,
+                    onOpenAssistant = onOpenAssistant
                 )
             }
 
@@ -1127,7 +1133,9 @@ private fun HomeActionGrid(
     onOpenPayments: () -> Unit,
     onOpenReports: () -> Unit,
     onAddCustomer: () -> Unit,
-    onOpenToday: () -> Unit
+    onOpenToday: () -> Unit,
+    onOpenMembership: () -> Unit,
+    onOpenAssistant: () -> Unit
 ) {
     val context = LocalContext.current
     val entries = listOf(
@@ -1186,6 +1194,14 @@ private fun HomeActionGrid(
         HomeGridEntry(
             Icons.Rounded.HelpOutline, Color(0xFF475569),
             AppLang.s("Madad / Guide", "Help / Guide"), onOpenGuide
+        ),
+        HomeGridEntry(
+            Icons.Rounded.WorkspacePremium, Color(0xFFCA8A04),
+            AppLang.s("Membership", "Membership"), onOpenMembership
+        ),
+        HomeGridEntry(
+            Icons.Rounded.Mic, Color(0xFF0D9488),
+            AppLang.s("Sahayak", "Sahayak"), onOpenAssistant
         ),
         HomeGridEntry(
             Icons.Rounded.Settings, Color(0xFF334155),
