@@ -103,6 +103,12 @@ fun CustomerFormDialog(
     var active by remember(existingCustomer) { mutableStateOf(existingCustomer?.active ?: true) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    // v3.0: Contacts picker — optional hai; mana kare to manual entry waisi hi chalti hai.
+    val pickContact = rememberContactPicker { pickedName, pickedPhone ->
+        if (pickedPhone.isNotBlank()) phone = pickedPhone
+        if (name.isBlank() && pickedName.isNotBlank()) name = pickedName
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -137,6 +143,12 @@ fun CustomerFormDialog(
                         .fillMaxWidth()
                         .testTag("customer_phone_input")
                 )
+                TextButton(
+                    onClick = pickContact,
+                    modifier = Modifier.testTag("customer_pick_contact_button")
+                ) {
+                    Text("📇 Contacts से नंबर चुनें")
+                }
                 OutlinedTextField(
                     value = address,
                     onValueChange = { if (it.length <= 120) address = it },
