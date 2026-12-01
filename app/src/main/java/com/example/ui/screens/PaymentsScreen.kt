@@ -241,13 +241,21 @@ fun PaymentsScreen(
                         onValueChange = { searchQuery = it },
                         label = { Text("🔍 Naam se khojo") },
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
                         onClick = onAddPaymentClick,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
                     ) {
-                        Text("＋ Naya Payment jodo")
+                        Text(
+                            text = "＋ Naya Payment jodo",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -342,6 +350,22 @@ fun PaymentsScreen(
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
+                                // v3.2: avatar initial circle
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.errorContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = txn.supplierName.trim().firstOrNull()?.uppercase() ?: "?",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = txn.supplierName,
@@ -356,12 +380,18 @@ fun PaymentsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    text = "−${DairyFormatters.formatRupees(txn.amount)}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = "−${DairyFormatters.formatRupees(txn.amount)}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -403,22 +433,6 @@ private fun PaymentHistoryCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val modeIcon = when (payment.parsedMode) {
-        PaymentMode.CASH -> Icons.Rounded.Payments
-        PaymentMode.UPI -> Icons.Rounded.QrCode2
-        PaymentMode.BANK -> Icons.Rounded.AccountBalance
-    }
-    val modeBg = when (payment.parsedMode) {
-        PaymentMode.CASH -> MaterialTheme.colorScheme.primaryContainer
-        PaymentMode.UPI -> MaterialTheme.colorScheme.tertiaryContainer
-        PaymentMode.BANK -> MaterialTheme.colorScheme.secondaryContainer
-    }
-    val modeTint = when (payment.parsedMode) {
-        PaymentMode.CASH -> MaterialTheme.colorScheme.onPrimaryContainer
-        PaymentMode.UPI -> MaterialTheme.colorScheme.onTertiaryContainer
-        PaymentMode.BANK -> MaterialTheme.colorScheme.onSecondaryContainer
-    }
-
     Card(
         onClick = onOpenCustomer,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -434,18 +448,19 @@ private fun PaymentHistoryCard(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
+            // v3.2: mode icon ki jagah graahak ke naam ka avatar initial
             Box(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(modeBg),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = modeIcon,
-                    contentDescription = null,
-                    tint = modeTint,
-                    modifier = Modifier.size(20.dp)
+                Text(
+                    text = payment.customerName.trim().firstOrNull()?.uppercase() ?: "?",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -472,12 +487,19 @@ private fun PaymentHistoryCard(
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "+${DairyFormatters.formatRupees(payment.amount)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                // v3.2: rakam ab hari chip me
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = "+${DairyFormatters.formatRupees(payment.amount)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
                 Row {
                     IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
                         Icon(
