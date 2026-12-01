@@ -1148,6 +1148,12 @@ private fun MilkDiaryMainShell(
         PaymentFormDialog(
             customers = currentSnapshot.customers,
             summaryByCustomerId = currentSnapshot.summaryByCustomerId,
+            // v3.3: mockup ki "अंतिम भुगतान" line ke liye — maujood snapshot ke
+            // payments se hi har grahak ki sabse taaza payment taareekh
+            // (dateKey yyyy-MM-dd hai, isliye maxOf sahi taareekh deta hai).
+            lastPaymentDateKeyByCustomerId = currentSnapshot.payments
+                .groupBy { it.customerId }
+                .mapValues { (_, custPayments) -> custPayments.maxOf { it.dateKey } },
             preselectedCustomer = preselectedPaymentCustomer,
             existingPayment = editingPayment,
             defaultDateKey = selectedDateKey,
