@@ -1,14 +1,21 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +41,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.DairyFormatters
+import com.example.ui.theme.MeadowEmerald
+import com.example.ui.theme.MeadowEmeraldLight
 import com.example.data.MilkCollection
 import com.example.data.DeliveryShift
 import com.example.data.RateChart
@@ -453,19 +466,44 @@ fun CollectionScreen(
                                     )
                                 }
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    FilterChip(
-                                        selected = gUnit == "BORI",
-                                        onClick = { gUnit = "BORI" },
-                                        label = { Text("बोरी") }
-                                    )
-                                    FilterChip(
-                                        selected = gUnit == "KG",
-                                        onClick = { gUnit = "KG" },
-                                        label = { Text("किलो") }
-                                    )
+                                    // v3.2: बोरी/किलो ab segmented pill control me (kaam wahi)
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Row(modifier = Modifier.padding(4.dp)) {
+                                            listOf("BORI" to "बोरी", "KG" to "किलो").forEach { (unit, label) ->
+                                                val isSel = gUnit == unit
+                                                Surface(
+                                                    shape = RoundedCornerShape(50),
+                                                    color = if (isSel) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        Color.Transparent
+                                                    },
+                                                    modifier = Modifier.clickable { gUnit = unit }
+                                                ) {
+                                                    Text(
+                                                        text = label,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = if (isSel) {
+                                                            MaterialTheme.colorScheme.onPrimary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        },
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 16.dp,
+                                                            vertical = 7.dp
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                     if (gTotal > 0.0) {
                                         Text(
                                             text = "कुल: ${DairyFormatters.formatRupees(gTotal)}",
@@ -491,9 +529,16 @@ fun CollectionScreen(
                                         gRateText = ""
                                     },
                                     enabled = currentName.isNotBlank() && gItem.isNotBlank() && gQty > 0.0 && gRate > 0.0,
-                                    modifier = Modifier.fillMaxWidth()
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
                                 ) {
-                                    Text("📦 समान जोड़ो")
+                                    Text(
+                                        text = "सामान जोड़ो",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                                 val todaysGoodsForCurrent = snapshot.supplierTransactions.filter {
                                     it.supplierName == currentName && it.dateKey == selectedDateKey &&
@@ -784,43 +829,53 @@ fun CollectionScreen(
                         )
                     }
                 val pendingCount = todayCollections.count { it.fat == 0.0 }
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                // v3.2: modern deep-green gradient summary card (data bilkul wahi)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(listOf(MeadowEmerald, MeadowEmeraldLight))
+                        )
+                        .padding(18.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "🧮 दिन का कुल जोड़ — ${DairyFormatters.formatShortDateHi(selectedDateKey)}",
+                            text = "दिन का कुल जोड़ — ${DairyFormatters.formatShortDateHi(selectedDateKey)}",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                         Text(
-                            text = "🥛 कुल दूध लिया: ${DairyFormatters.formatLiters(todayLiters)} • ${DairyFormatters.formatRupees(DairyFormatters.roundToRupee(todayAmount))}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
+                            text = "कुल दूध लिया",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                        Text(
+                            text = "${DairyFormatters.formatLiters(todayLiters)} • " +
+                                DairyFormatters.formatRupees(DairyFormatters.roundToRupee(todayAmount)),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                         if (pendingCount > 0) {
                             Text(
                                 text = "⏳ $pendingCount sample का FAT/SNF बाकी है — उनकी रकम भरते ही इसमें जुड़ जाएगी।",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
+                                color = Color(0xFFFFE082)
                             )
                         }
                         Text(
-                            text = "📦 कुल समान दिया: ${DairyFormatters.formatRupees(dayGoodsTotal)}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
+                            text = "कुल समान दिया: ${DairyFormatters.formatRupees(dayGoodsTotal)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
                         )
                         goodsByItem.forEach { (itemName, unit, amtQty) ->
                             Text(
                                 text = "• $itemName: ${amtQty.second} ${if (unit == "KG") "किलो" else "बोरी"} • ${DairyFormatters.formatRupees(amtQty.first)}",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.92f)
                             )
                         }
                     }
@@ -829,20 +884,28 @@ fun CollectionScreen(
 
             item(key = "collection_today_title") {
                 Text(
+                    // v3.2: kul jod par Vijay ka round-off rule (poora rupaya, half-down) — sirf display
                     text = "आज का Collection — ${DairyFormatters.formatLiters(todayLiters)} • " +
-                        DairyFormatters.formatRupees(todayAmount),
-                    style = MaterialTheme.typography.titleMedium,
+                        DairyFormatters.formatRupees(DairyFormatters.roundToRupee(todayAmount)),
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
             }
 
             if (todayCollections.isEmpty()) {
                 item(key = "collection_empty") {
-                    Text(
-                        text = "आज अभी कोई दूध दर्ज नहीं हुआ। ऊपर पहला sample भरो।",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "आज अभी कोई दूध दर्ज नहीं हुआ। ऊपर पहला sample भरो।",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)
+                        )
+                    }
                 }
             } else {
                 items(items = todayCollections, key = { "col_${it.id}" }) { col ->
@@ -906,33 +969,62 @@ fun CollectionScreen(
                 item(key = "supplier_totals_title") {
                     Text(
                         text = "सप्लायरों का कुल हिसाब",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
                 items(items = snapshot.supplierSummaries, key = { "sup_${it.supplierName}" }) { sup ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    // v3.2: safed rounded card + avatar initial; rakam par round-off
+                    // rule (poora rupaya, half-down) — sirf display, entry exact rehti hai
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = sup.supplierName.trim().firstOrNull()?.uppercase() ?: "?",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = sup.supplierName,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "${sup.entriesCount} बार • ${DairyFormatters.formatLiters(sup.totalLiters)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
-                                text = sup.supplierName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "${sup.entriesCount} बार • ${DairyFormatters.formatLiters(sup.totalLiters)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = DairyFormatters.formatRupees(
+                                    DairyFormatters.roundToRupee(sup.totalAmount)
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(
-                            text = DairyFormatters.formatRupees(sup.totalAmount),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
             }
