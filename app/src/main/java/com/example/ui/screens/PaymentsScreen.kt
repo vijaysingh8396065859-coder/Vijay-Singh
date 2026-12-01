@@ -72,14 +72,31 @@ fun PaymentsScreen(
     modifier: Modifier = Modifier
 ) {
     var modeFilter by remember { mutableStateOf<PaymentMode?>(null) }
+    // v3.0: Sabhi / Mila / Diya tabs + search.
+    var directionTab by remember { mutableStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
     val todayKey = remember { DairyFormatters.todayDateKey() }
 
     val monthPayments = remember(snapshot.payments, selectedMonthKey) {
         snapshot.payments.filter { it.dateKey.startsWith(selectedMonthKey) }
     }
-    val filteredPayments = remember(monthPayments, modeFilter) {
-        if (modeFilter == null) monthPayments
+    val filteredPayments = remember(monthPayments, modeFilter, searchQuery) {
+        val byMode = if (modeFilter == null) monthPayments
         else monthPayments.filter { it.parsedMode == modeFilter }
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) byMode
+        else byMode.filter { it.customerName.lowercase().contains(q) }
+    }
+    // Diya = suppliers ko diya gaya advance / payment (existing supplierTransactions).
+    val diyaTxns = remember(snapshot.supplierTransactions, selectedMonthKey, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        snapshot.supplierTransactions
+            .filter {
+                it.dateKey.startsWith(selectedMonthKey) &&
+                    (it.type == "ADVANCE" || it.type == "PAYMENT") && !it.isHome
+            }
+            .filter { q.isEmpty() || it.supplierName.lowercase().contains(q) }
+            .sortedByDescending { it.dateKey }
     }
 
     val todayTotal = remember(snapshot.payments, todayKey) {
@@ -200,6 +217,41 @@ fun PaymentsScreen(
                 }
             }
 
+            item(key = "direction_tabs") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = directionTab == 0,
+                            onClick = { directionTab = 0 },
+                            label = { Text("सभी") }
+                        )
+                        FilterChip(
+                            selected = directionTab == 1,
+                            onClick = { directionTab = 1 },
+                            label = { Text("मिला (Graahak se)") }
+                        )
+                        FilterChip(
+                            selected = directionTab == 2,
+                            onClick = { directionTab = 2 },
+                            label = { Text("दिया (Supplier ko)") }
+                        )
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = { Text("🔍 Naam se khojo") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = onAddPaymentClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("＋ Naya Payment jodo")
+                    }
+                }
+            }
+
             item(key = "mode_filters") {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,7 +272,9 @@ fun PaymentsScreen(
                 }
             }
 
-            if (filteredPayments.isEmpty()) {
+            val showPayments = directionTab != 2 && filteredPayments.isNotEmpty()
+            val showDiya = directionTab != 1 && diyaTxns.isNotEmpty()
+            if (!showPayments && !showDiya) {
                 item(key = "empty_payments") {
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
@@ -257,16 +311,60 @@ fun PaymentsScreen(
                     }
                 }
             } else {
-                items(
-                    items = filteredPayments,
-                    key = { "pay_card_${it.id}" }
-                ) { payment ->
-                    PaymentHistoryCard(
-                        payment = payment,
-                        onOpenCustomer = { onOpenCustomerDetail(payment.customerId) },
-                        onEdit = { onEditPaymentClick(payment) },
-                        onDelete = { onDeletePaymentClick(payment) }
-                    )
+                if (showPayments) {
+                    items(
+                        items = filteredPayments,
+                        key = { "pay_card_${it.id}" }
+                    ) { payment ->
+                        PaymentHistoryCard(
+                            payment = payment,
+                            onOpenCustomer = { onOpenCustomerDetail(payment.customerId) },
+                            onEdit = { onEditPaymentClick(payment) },
+                            onDelete = { onDeletePaymentClick(payment) }
+                        )
+                    }
+                }
+                if (showDiya) {
+                    items(
+                        items = diyaTxns,
+                        key = { "diya_card_${it.id}" }
+                    ) { txn ->
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = txn.supplierName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${DairyFormatters.formatDateDisplayHi(txn.dateKey)} • " +
+                                            if (txn.type == "ADVANCE") "Advance diya" else "Payment diya",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    text = "−${DairyFormatters.formatRupees(txn.amount)}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
