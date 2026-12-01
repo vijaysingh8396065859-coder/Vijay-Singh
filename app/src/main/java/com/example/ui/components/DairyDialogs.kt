@@ -27,6 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.QrCode2
@@ -55,8 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,8 +79,7 @@ import com.example.data.MilkEntry
 import com.example.data.MilkType
 import com.example.data.PaymentMode
 import com.example.data.PaymentRecord
-import com.example.ui.theme.MeadowEmerald
-import com.example.ui.theme.MeadowEmeraldLight
+import com.example.notifications.PaymentReminders
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -631,6 +633,7 @@ fun MilkEntryFormDialog(
 fun PaymentFormDialog(
     customers: List<Customer>,
     summaryByCustomerId: Map<String, CustomerAccountSummary>,
+    lastPaymentDateKeyByCustomerId: Map<String, String> = emptyMap(),
     preselectedCustomer: Customer?,
     existingPayment: PaymentRecord?,
     defaultDateKey: String,
@@ -662,12 +665,21 @@ fun PaymentFormDialog(
     }
     var note by remember(existingPayment) { mutableStateOf(existingPayment?.note ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
+    // v3.3: "रिमाइंडर सेट करें" switch — sirf save ke samay istemal hota hai,
+    // kahin save/persist nahi hota.
+    var reminderOn by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val currentDue = selectedCustomer?.let { summaryByCustomerId[it.id]?.balanceDue } ?: 0.0
+    val lastPaymentDateKey = selectedCustomer?.let { lastPaymentDateKeyByCustomerId[it.id] }
 
     // v3.2: modern bottom-sheet style dialog (Dialog + Surface) — purana plain
     // AlertDialog look Vijay ko "bahut old" laga tha. Saare fields, defaults,
     // validation aur callbacks pehle jaise hi hain; sirf presentation nayi hai.
+    // v3.3: header aur andar ki sajawat Vijay ke bheje mockup jaisi — safed
+    // header, hara gola icon, X band button, quick-amount chips, sujhav line,
+    // reminder switch. Deri shulk mockup me tha lekin Vijay ke faisle se
+    // bilkul NAHI hai — na dikhega, na hisaab me judega.
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -698,41 +710,50 @@ fun PaymentFormDialog(
                                 .background(MaterialTheme.colorScheme.outlineVariant)
                         )
                     }
-                    // Deep-green header band
-                    Box(
+                    // v3.3: mockup jaisa safed header — hara gola icon, bold
+                    // title, dayein taraf halka-grey X band button.
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(MeadowEmerald, MeadowEmeraldLight)
-                                )
-                            )
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = if (existingPayment == null) "पेमेंट प्राप्त करें" else "पेमेंट बदलें",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clickable { onDismiss() }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Payments,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "बंद करें",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = if (existingPayment == null) "पेमेंट प्राप्त करें" else "पेमेंट बदलें",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
                         }
                     }
 
@@ -844,44 +865,77 @@ fun PaymentFormDialog(
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Column(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AccountBalanceWallet,
-                                        contentDescription = null,
-                                        tint = if (currentDue > 0.0) {
-                                            MaterialTheme.colorScheme.onErrorContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        },
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = if (currentDue >= 0) "कुल डेरी बाकी" else "जमा",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = DairyFormatters.formatRupees(
-                                            DairyFormatters.roundToRupee(kotlin.math.abs(currentDue))
-                                        ),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    if (currentDue > 0.0) {
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Button(
-                                            onClick = {
-                                                amountText = DairyFormatters.formatLitersNumeric(currentDue)
-                                                validationError = null
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.History,
+                                            contentDescription = null,
+                                            tint = if (currentDue > 0.0) {
+                                                MaterialTheme.colorScheme.onErrorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
                                             },
-                                            shape = RoundedCornerShape(50),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = if (currentDue >= 0) "कुल डेरी बाकी" else "जमा",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = DairyFormatters.formatRupees(
+                                                DairyFormatters.roundToRupee(kotlin.math.abs(currentDue))
+                                            ),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    if (lastPaymentDateKey != null) {
+                                        Text(
+                                            text = "अंतिम भुगतान: ${DairyFormatters.formatShortDateHi(lastPaymentDateKey)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 32.dp, top = 2.dp)
+                                        )
+                                    }
+                                    if (currentDue > 0.0) {
+                                        // v3.3: mockup wale quick-amount chips —
+                                        // ₹200 / ₹500 bharein, ya poora bakaya.
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(top = 10.dp)
                                         ) {
-                                            Text("पूरा भरें")
+                                            PaymentQuickChip(text = "₹200") {
+                                                amountText = DairyFormatters.formatLitersNumeric(200.0)
+                                                validationError = null
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            PaymentQuickChip(text = "₹500") {
+                                                amountText = DairyFormatters.formatLitersNumeric(500.0)
+                                                validationError = null
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Button(
+                                                onClick = {
+                                                    amountText = DairyFormatters.formatLitersNumeric(currentDue)
+                                                    validationError = null
+                                                },
+                                                shape = RoundedCornerShape(50),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.error,
+                                                    contentColor = MaterialTheme.colorScheme.onError
+                                                ),
+                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${DairyFormatters.formatRupees(DairyFormatters.roundToRupee(currentDue))} पूरा भरें →",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -916,11 +970,21 @@ fun PaymentFormDialog(
                             value = amountText,
                             onValueChange = { amountText = it; validationError = null },
                             prefix = {
-                                Text(
-                                    text = "₹ ",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                // v3.3: mockup jaisa hara gola ₹ nishan khane ke andar
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "₹",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
                             },
                             textStyle = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
@@ -940,6 +1004,28 @@ fun PaymentFormDialog(
                                 .testTag("payment_amount_input")
                         )
 
+                        if (existingPayment == null && currentDue > 0.0) {
+                            // v3.3: mockup wali sujhav line — tap karne par
+                            // poora bakaya rakam me bhar jata hai.
+                            val dueText = DairyFormatters.formatRupees(
+                                DairyFormatters.roundToRupee(currentDue)
+                            )
+                            Text(
+                                text = if (currentDue >= 500.0) {
+                                    "सुझाव: ₹500 या पूरा $dueText"
+                                } else {
+                                    "सुझाव: पूरा $dueText"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable {
+                                    amountText = DairyFormatters.formatLitersNumeric(currentDue)
+                                    validationError = null
+                                }
+                            )
+                        }
+
                         Text(
                             text = "भुगतान का माध्यम",
                             style = MaterialTheme.typography.labelLarge,
@@ -956,6 +1042,7 @@ fun PaymentFormDialog(
                                     PaymentMode.UPI -> Icons.Rounded.QrCode2
                                     PaymentMode.BANK -> Icons.Rounded.AccountBalance
                                 }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
                                     color = if (isSelected) {
@@ -1009,6 +1096,15 @@ fun PaymentFormDialog(
                                         )
                                     }
                                 }
+                                if (mode == PaymentMode.UPI) {
+                                    // v3.3: mockup wala chhota caption UPI ke neeche
+                                    Text(
+                                        text = "GPay, PhonePe, Paytm",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                }
                             }
                         }
 
@@ -1025,6 +1121,30 @@ fun PaymentFormDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        // v3.3: mockup wala reminder switch — ON karke save
+                        // karne par shaam 6 baje local notification aayega.
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "रिमाइंडर सेट करें",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "ग्राहक को भुगतान याद दिलाएं • शाम 6 बजे",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = reminderOn,
+                                onCheckedChange = { reminderOn = it }
+                            )
+                        }
+
                         if (validationError != null) {
                             Text(
                                 text = validationError ?: "",
@@ -1033,34 +1153,63 @@ fun PaymentFormDialog(
                             )
                         }
 
-                        Button(
-                            onClick = {
-                                val cust = selectedCustomer
-                                val amt = amountText.toDoubleOrNull()
-                                when {
-                                    cust == null -> validationError = "कृपया ग्राहक चुनें।"
-                                    amt == null || amt <= 0.0 || amt > 1000000.0 ->
-                                        validationError = "कृपया ₹1 से ₹10,00,000 के बीच सही राशि दर्ज करें।"
-                                    else -> onSave(cust, dateKey, amt, paymentMode, note.trim())
-                                }
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("save_payment_button")
+                        // v3.3: mockup jaise side-by-side pill button —
+                        // halka-grey रद्द करें (40%) + hara सेव करें (60%).
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.action_save),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        TextButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.action_cancel))
+                            Button(
+                                onClick = onDismiss,
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                modifier = Modifier
+                                    .weight(0.4f)
+                                    .height(50.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_cancel),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    val cust = selectedCustomer
+                                    val amt = amountText.toDoubleOrNull()
+                                    when {
+                                        cust == null -> validationError = "कृपया ग्राहक चुनें।"
+                                        amt == null || amt <= 0.0 || amt > 1000000.0 ->
+                                            validationError = "कृपया ₹1 से ₹10,00,000 के बीच सही राशि दर्ज करें।"
+                                        else -> {
+                                            if (reminderOn) {
+                                                PaymentReminders.schedule(context, cust.name, amt)
+                                            }
+                                            onSave(cust, dateKey, amt, paymentMode, note.trim())
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .weight(0.6f)
+                                    .height(50.dp)
+                                    .testTag("save_payment_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.action_save),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                     }
@@ -1070,21 +1219,40 @@ fun PaymentFormDialog(
     }
 }
 
-/** v3.2: naam ke pehle akshar wala gol avatar (payment sheet ke liye). */
+/** v3.2: naam ke pehle akshar wala gol avatar (payment sheet ke liye).
+ *  v3.3: mockup jaisa solid hara gola, safed akshar. */
 @Composable
 private fun PaymentAvatarInitial(name: String) {
     Box(
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = name.trim().firstOrNull()?.uppercase() ?: "?",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.onPrimary
+        )
+    }
+}
+
+/** v3.3: mockup wale outlined quick-amount chips (₹200 / ₹500). */
+@Composable
+private fun PaymentQuickChip(text: String, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.clickable { onClick() }
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
         )
     }
 }
