@@ -48,7 +48,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     snapshot: DairyDataSnapshot,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenMembership: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -338,6 +339,18 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // v3.1: poori Membership screen kholo (plans + Pro fayde).
+                OutlinedButton(
+                    onClick = onOpenMembership,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        AppLang.s(
+                            "Membership ke saare fayde dekho →",
+                            "See all Membership benefits →"
+                        )
+                    )
+                }
             }
         }
 
