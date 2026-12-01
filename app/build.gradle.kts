@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.milkdiary.vkrqzm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 14
-    versionName = "2.3"
+    versionCode = 15
+    versionName = "3.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
