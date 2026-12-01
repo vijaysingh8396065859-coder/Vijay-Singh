@@ -109,8 +109,10 @@ import com.example.ui.components.PaymentFormDialog
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.SupplierHisaabScreen
 import com.example.ui.screens.SupplierProfileScreen
+import com.example.ui.screens.AssistantScreen
 import com.example.ui.screens.GaltiCheckScreen
 import com.example.ui.screens.GuideScreen
+import com.example.ui.screens.MembershipScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.AppLang
 import com.example.ui.screens.CustomerDetailScreen
@@ -143,6 +145,8 @@ const val ROUTE_SUPPLIER_PROFILE = "supplier_profile/{supplierName}"
 const val ROUTE_GALTI_CHECK = "galti_check"
 const val ROUTE_GUIDE = "guide"
 const val ROUTE_SETTINGS = "settings"
+const val ROUTE_MEMBERSHIP = "membership"
+const val ROUTE_ASSISTANT = "assistant"
 const val ROUTE_CUSTOMER_DETAIL = "customer_detail/{customerId}"
 
 private data class NavDestinationItem(
@@ -739,6 +743,12 @@ private fun MilkDiaryMainShell(
                                     onOpenSettings = {
                                         navController.navigate(ROUTE_SETTINGS)
                                     },
+                                    onOpenMembership = {
+                                        navController.navigate(ROUTE_MEMBERSHIP)
+                                    },
+                                    onOpenAssistant = {
+                                        navController.navigate(ROUTE_ASSISTANT)
+                                    },
                                     onOpenCustomers = {
                                         navigateToPrimary(ROUTE_CUSTOMERS)
                                     },
@@ -886,6 +896,21 @@ private fun MilkDiaryMainShell(
                             composable(ROUTE_SETTINGS) {
                                 SettingsScreen(
                                     snapshot = snapshot,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenMembership = {
+                                        navController.navigate(ROUTE_MEMBERSHIP)
+                                    }
+                                )
+                            }
+
+                            composable(ROUTE_MEMBERSHIP) {
+                                MembershipScreen(
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(ROUTE_ASSISTANT) {
+                                AssistantScreen(
                                     onBack = { navController.popBackStack() }
                                 )
                             }
